@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>互動問答遊戲（雲端圖床完美不爆網址版）</title>
+    <style>
+        body {
+            font-family: 'Microsoft JhengHei', sans-serif;
+            background-color: #eef2f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            max-width: 650px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        h2 { text-align: center; color: #2c3e50; margin-top: 0; margin-bottom: 20px;}
+        
+        .edit-section { display: block; }
+        .tabs-container { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 15px; border-bottom: 2px solid #ddd; padding-bottom: 10px; }
+        .tab-btn { background-color: #e0e0e0; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-weight: bold; }
+        .tab-btn.active { background-color: #3498db; color: white; }
+        
+        .order-controls { display: flex; gap: 10px; margin-bottom: 15px; background: #ebf5fb; padding: 10px; border-radius: 6px; align-items: center;}
+        .order-btn { background-color: #34495e; color: white; border: none; padding: 6px 12px; cursor: pointer; border-radius: 4px; font-weight: bold; font-size: 14px;}
+        .order-btn:hover { background-color: #2c3e50; }
+        .order-btn:disabled { background-color: #bdc3c7; cursor: not-allowed; }
+
+        .question-form { display: none; }
+        .question-form.active { display: block; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 6px; color: #34495e; }
+        .form-group input[type="text"] { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        
+        .preview-thumb { max-height: 80px; max-width: 120px; border: 1px solid #ddd; border-radius: 4px; margin-top: 5px; display: block; }
+
+        .option-input-item { background: #fdfdfd; border: 1px solid #eee; padding: 10px; border-radius: 6px; margin-bottom: 10px; }
+        .option-header { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+        .option-header input[type="text"] { flex: 1; }
+        
+        .btn-group { display: flex; gap: 10px; margin-top: 15px; }
+        .start-btn { flex: 2; background-color: #2ecc71; color: white; border: none; padding: 14px; font-size: 18px; font-weight: bold; border-radius: 6px; cursor: pointer; }
+        .start-btn:hover { background-color: #27ae60; }
+        .share-btn { flex: 2; background-color: #9b59b6; color: white; border: none; padding: 14px; font-size: 18px; font-weight: bold; border-radius: 6px; cursor: pointer; }
+        .share-btn:hover { background-color: #8e44ad; }
+        .clear-btn { flex: 1; background-color: #e74c3c; color: white; border: none; padding: 14px; font-size: 16px; font-weight: bold; border-radius: 6px; cursor: pointer; }
+        .clear-btn:hover { background-color: #c0392b; }
+
+        .link-output-box { display: none; background-color: #f1f2f6; border-left: 5px solid #9b59b6; padding: 15px; margin-top: 15px; border-radius: 4px; text-align: left; }
+        .link-output-box textarea { width: 100%; height: 70px; margin-top: 8px; box-sizing: border-box; padding: 5px; font-size: 12px; resize: none; }
+
+        .game-section { display: none; text-align: center; }
+        .progress-bar { font-size: 16px; color: #7f8c8d; margin-bottom: 10px; font-weight: bold; }
+        .question-text { font-size: 26px; font-weight: bold; color: #2c3e50; margin-bottom: 20px; }
+        .media-img { max-width: 80%; max-height: 200px; border-radius: 8px; object-fit: contain; margin-bottom: 15px; display: none; }
+        
+        .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; }
+        .option-btn { background-color: #f9f9f9; border: 3px solid #e0e0e0; border-radius: 10px; padding: 15px; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 80px; }
+        .option-btn:hover { border-color: #3498db; background-color: #ebf5fb; transform: translateY(-2px); }
+        .option-text { font-size: 18px; font-weight: bold; margin-top: 5px; }
+        #result-message { margin-top: 20px; font-size: 24px; font-weight: bold; min-height: 35px; }
+        .correct { color: #2ecc71; }
+        .wrong { color: #e74c3c; }
+        
+        .action-container { display: flex; justify-content: space-between; margin-top: 25px; gap: 10px; }
+        .next-btn { background-color: #e67e22; color: white; border: none; padding: 10px 20px; font-size: 18px; font-weight: bold; border-radius: 5px; cursor: pointer; display: none; }
+        .next-btn:hover { background-color: #d35400; }
+        .back-btn { background-color: #95a5a6; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; }
+        
+        .score-section { display: none; text-align: center; }
+        .score-text { font-size: 48px; font-weight: bold; color: #2ecc71; margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="edit-view" class="edit-section">
+        <h2>🛠️ 設計 10 題遊戲與調整題序</h2>
+        
+        <div class="tabs-container" id="tabs-container"></div>
+        
+        <div class="order-controls">
+            <span style="font-weight: bold; color: #2c3e50; margin-right: auto;" id="order-info-text">目前選取：第 1 題</span>
+            <button class="order-btn" id="move-up-btn" onclick="moveQuestion('up')">⬅ 往前移</button>
+            <button class="order-btn" id="move-down-btn" onclick="moveQuestion('down')">往後移 ➡</button>
+        </div>
+        
+        <div id="forms-container"></div>
+        
+        <div class="btn-group">
+            <button class="clear-btn" onclick="clearAllData()">🧹 清空</button>
+            <button class="share-btn" onclick="generateShareLink()">🔗 生成分享連結</button>
+            <button class="start-btn" onclick="processDataAndStart()">直接玩 🎮</button>
+        </div>
+
+        <div id="link-output" class="link-output-box">
+            <span style="font-weight: bold; color:#8e44ad;">✓ 分享網址已完美生成：</span>
+            <textarea id="share-url-text" readonly onclick="this.select()"></textarea>
+            <small style="color: #666; display:block; margin-top: 5px;">提示：此網址採用雲端網址型態，絕不爆掉！傳給任何人都能直接載入圖文。</small>
+        </div>
+    </div>
+
+    <div id="game-view" class="game-section">
+        <div id="game-progress" class="progress-bar">第 1 / 10 題</div>
+        <div class="question-box">
+            <img id="game-q-img" class="media-img" src="" alt="題目圖片">
+            <div id="game-q-text" class="question-text"></div>
+        </div>
+        <div class="options-grid" id="game-options-container"></div>
+        <div id="result-message"></div>
+        <div class="action-container">
+            <button class="back-btn" onclick="backToEdit()">返回修改</button>
+            <button id="next-q-btn" class="next-btn" onclick="nextQuestion()">下一題 ➔</button>
+        </div>
+    </div>
+
+    <div id="score-view" class="score-section">
+        <h2>🎉 挑戰完成！</h2>
+        <div class="score-text" id="final-score">100 分</div>
+        <p id="score-summary" style="font-size: 18px; color: #555;"></p>
+        <button class="start-btn" style="width:100%;" onclick="backToEdit()">再玩一次 / 返回修改</button>
+    </div>
+</div>
+
+<script>
+    let editorQuestions = [];
+    let activeQuizList = [];
+    let activeTabIndex = 0; 
+    let currentQuizIndex = 0;
+    let userCorrectCount = 0;
+    let hasAnsweredCurrent = false;
+
+    window.onload = function() {
+        if (checkUrlParams()) return;
+
+        const savedData = localStorage.getItem('quiz_url_mode_data');
+        if (savedData) {
+            try { editorQuestions = JSON.parse(savedData); } catch(e) { initDefaultQuestions(); }
+        } else {
+            initDefaultQuestions();
+        }
+        renderEditor();
+    };
+
+    function initDefaultQuestions() {
+        editorQuestions = [];
+        for (let i = 0; i < 10; i++) {
+            editorQuestions.push({
+                text: i === 0 ? "這是網路圖片示範：請問這張圖片畫的是什麼？" : "",
+                img: i === 0 ? "https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200" : "", 
+                correct: 0, 
+                options: [
+                    { text: i === 0 ? "一隻可愛的狗狗" : "", img: "" },
+                    { text: i === 0 ? "一隻高傲的貓咪" : "", img: "" },
+                    { text: "", img: "" },
+                    { text: "", img: "" }
+                ]
+            });
+        }
+    }
+
+    function saveCurrentFormData() {
+        editorQuestions.forEach((q, i) => {
+            const qTextInput = document.getElementById(`input-q-text-${i}`);
+            if (qTextInput) {
+                q.text = qTextInput.value.trim();
+                q.img = document.getElementById(`input-q-img-${i}`).value.trim();
+                
+                const radios = document.getElementsByName(`correct-ans-${i}`);
+                for(let r=0; r<radios.length; r++) {
+                    if(radios[r].checked) { q.correct = r; break; }
+                }
+                for (let o = 0; o < 4; o++) {
+                    q.options[o].text = document.getElementById(`opt-t-${i}-${o}`).value.trim();
+                    q.options[o].img = document.getElementById(`opt-img-${i}-${o}`).value.trim();
+                }
+            }
+        });
+        localStorage.setItem('quiz_url_mode_data', JSON.stringify(editorQuestions));
+    }
+
+    // 當輸入網址時，動態更新預覽縮圖
+    function updatePreview(id, value) {
+        const imgEl = document.getElementById(id);
+        if (value) {
+            imgEl.src = value;
+            imgEl.style.display = "block";
+        } else {
+            imgEl.style.display = "none";
+        }
+        saveCurrentFormData();
+    }
+
+    // 生成完美精簡網址
+    function generateShareLink() {
+        saveCurrentFormData();
+        
+        let list = [];
+        editorQuestions.forEach(q => {
+            if (q.text === "" && q.img === "") return;
+            let validOptions = [];
+            let mappedCorrectIndex = 0;
+            let foundCorrect = false;
+
+            q.options.forEach((opt, o) => {
+                if (opt.text !== "" || opt.img !== "") {
+                    validOptions.push({ text: opt.text, img: opt.img });
+                    if (o === q.correct) { mappedCorrectIndex = validOptions.length - 1; foundCorrect = true; }
+                }
+            });
+            if (!foundCorrect) mappedCorrectIndex = 0;
+            if (validOptions.length < 1) return;
+
+            list.push({ text: q.text, img: q.img, options: validOptions, correct: mappedCorrectIndex });
+        });
+
+        if(list.length === 0) {
+            alert("請至少輸入一題題目！");
+            return;
+        }
+
+        let jsonStr = JSON.stringify(list);
+        let base64Data = btoa(encodeURIComponent(jsonStr));
+        let currentUrl = window.location.protocol + '//' + window.location.host + window.location.pathname;
+        if(window.location.protocol === 'file:') { currentUrl = window.location.href.split('?')[0]; }
+        
+        let shareUrl = currentUrl + "?data=" + base64Data;
+        document.getElementById('share-url-text').value = shareUrl;
+        document.getElementById('link-output').style.display = "block";
+    }
+
+    function checkUrlParams() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const dataParam = urlParams.get('data');
+        if (dataParam) {
+            try {
+                let decodedData = decodeURIComponent(atob(dataParam));
+                let quizList = JSON.parse(decodedData);
+                if(quizList && quizList.length > 0) {
+                    activeQuizList = quizList;
+                    document.getElementById('edit-view').style.display = "none";
+                    document.getElementById('game-view').style.display = "block";
+                    renderQuiz();
+                    return true;
+                }
+            } catch(e) {
+                alert("網址解析失敗，可能複製不完整。");
+            }
+        }
+        return false;
+    }
+
+    function renderEditor() {
+        const tabsContainer = document.getElementById('tabs-container');
+        const formsContainer = document.getElementById('forms-container');
+        tabsContainer.innerHTML = ""; formsContainer.innerHTML = "";
+        
+        editorQuestions.forEach((q, i) => {
+            let tab = document.createElement('button');
+            tab.className = `tab-btn ${i === activeTabIndex ? 'active' : ''}`;
+            tab.innerText = `第 ${i+1} 題`;
+            tab.onclick = () => switchTab(i);
+            tabsContainer.appendChild(tab);
+            
+            let qImgStyle = q.img ? "display:block;" : "display:none;";
+            let form = document.createElement('div');
+            form.className = `question-form ${i === activeTabIndex ? 'active' : ''}`;
+            form.innerHTML = `
+                <div class="form-group">
+                    <label>題目文字：</label>
+                    <input type="text" id="input-q-text-${i}" value="${q.text}" oninput="saveCurrentFormData()">
+                </div>
+                <div class="form-group">
+                    <label>題目圖片網址（請貼上網路圖片 URL，如 https://...）：</label>
+                    <input type="text" id="input-q-img-${i}" value="${q.img}" placeholder="請貼上圖片網址" oninput="updatePreview('preview-q-img-${i}', this.value)">
+                    <img id="preview-q-img-${i}" class="preview-thumb" src="${q.img || ''}" style="${qImgStyle}" onerror="this.style.display='none'">
+                </div>
+                <div class="form-group">
+                    <label>設定選項（文字與圖片皆空代表不啟用）：</label>
+                    ${[0,1,2,3].map(optIdx => {
+                        let optImgStyle = q.options[optIdx].img ? "display:block;" : "display:none;";
+                        return `
+                            <div class="option-input-item">
+                                <div class="option-header">
+                                    <input type="radio" name="correct-ans-${i}" value="${optIdx}" ${optIdx === q.correct ? 'checked' : ''} onchange="saveCurrentFormData()">
+                                    <span>選項 ${String.fromCharCode(65 + optIdx)}：</span>
+                                    <input type="text" id="opt-t-${i}-${optIdx}" value="${q.options[optIdx].text}" oninput="saveCurrentFormData()" placeholder="選項文字">
+                                </div>
+                                <input type="text" id="opt-img-${i}-${optIdx}" value="${q.options[optIdx].img}" placeholder="選填：此選項的圖片網址" oninput="updatePreview('preview-opt-img-${i}-${optIdx}', this.value)">
+                                <img id="preview-opt-img-${i}-${optIdx}" class="preview-thumb" src="${q.options[optIdx].img || ''}" style="${optImgStyle}" onerror="this.style.display='none'">
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+            formsContainer.appendChild(form);
+        });
+
+        document.getElementById('order-info-text').innerText = `目前選取：第 ${activeTabIndex + 1} 題`;
+        document.getElementById('move-up-btn').disabled = (activeTabIndex === 0);
+        document.getElementById('move-down-btn').disabled = (activeTabIndex === editorQuestions.length - 1);
+    }
+
+    function switchTab(index) { saveCurrentFormData(); activeTabIndex = index; renderEditor(); }
+
+    function moveQuestion(direction) {
+        saveCurrentFormData();
+        let targetIndex = (direction === 'up') ? activeTabIndex - 1 : activeTabIndex + 1;
+        let temp = editorQuestions[activeTabIndex];
+        editorQuestions[activeTabIndex] = editorQuestions[targetIndex];
+        editorQuestions[targetIndex] = temp;
+        activeTabIndex = targetIndex;
+        localStorage.setItem('quiz_url_mode_data', JSON.stringify(editorQuestions));
+        renderEditor();
+    }
+
+    function clearAllData() {
+        if (confirm("確定清空嗎？")) { localStorage.removeItem('quiz_url_mode_data'); initDefaultQuestions(); activeTabIndex = 0; renderEditor(); }
+    }
+
+    function processDataAndStart() {
+        saveCurrentFormData();
+        activeQuizList = [];
+        editorQuestions.forEach(q => {
+            if (q.text === "" && q.img === "") return;
+            let validOptions = [];
+            let mappedCorrectIndex = 0;
+            let foundCorrect = false;
+            q.options.forEach((opt, o) => {
+                if (opt.text !== "" || opt.img !== "") {
+                    validOptions.push({ text: opt.text, img: opt.img });
+                    if (o === q.correct) { mappedCorrectIndex = validOptions.length - 1; foundCorrect = true; }
+                }
+            });
+            if (!foundCorrect) mappedCorrectIndex = 0;
+            if (validOptions.length >= 1) {
+                activeQuizList.push({ text: q.text, img: q.img, options: validOptions, correct: mappedCorrectIndex });
+            }
+        });
+
+        if (activeQuizList.length === 0) { alert("請至少填寫一題！"); return; }
+        document.getElementById('edit-view').style.display = "none";
+        document.getElementById('game-view').style.display = "block";
+        currentQuizIndex = 0; userCorrectCount = 0;
+        renderQuiz();
+    }
+
+    function renderQuiz() {
+        hasAnsweredCurrent = false;
+        document.getElementById('next-q-btn').style.display = "none";
+        document.getElementById('result-message').innerText = "";
+        
+        let currentQuiz = activeQuizList[currentQuizIndex];
+        document.getElementById('game-progress').innerText = `題目：第 ${currentQuizIndex + 1} 題 / 共 ${activeQuizList.length} 題`;
+        document.getElementById('game-q-text').innerText = currentQuiz.text;
+        
+        let qImg = document.getElementById('game-q-img');
+        if (currentQuiz.img) { qImg.src = currentQuiz.img; qImg.style.display = "inline-block"; } else { qImg.style.display = "none"; }
+
+        let optionsContainer = document.getElementById('game-options-container');
+        optionsContainer.innerHTML = "";
+        currentQuiz.options.forEach((opt, idx) => {
+            let imgHtml = opt.img ? `<img class="media-img" style="display:block;" src="${opt.img}">` : "";
+            optionsContainer.innerHTML += `<button class="option-btn" onclick="checkAnswer(${idx})">${imgHtml}<span class="option-text">${opt.text}</span></button>`;
+        });
+    }
+
+    function checkAnswer(selectedIndex) {
+        if (hasAnsweredCurrent) return;
+        let currentQuiz = activeQuizList[currentQuizIndex];
+        const msg = document.getElementById('result-message');
+        if (selectedIndex === currentQuiz.correct) {
+            msg.innerText = "🎉 答對囉！"; msg.className = "correct"; userCorrectCount++; hasAnsweredCurrent = true;
+            document.getElementById('next-q-btn').style.display = "inline-block";
+        } else {
+            msg.style.color = "red"; msg.innerText = "❌ 再想想看...";
+        }
+    }
+
+    function nextQuestion() {
+        currentQuizIndex++;
+        if (currentQuizIndex < activeQuizList.length) { renderQuiz(); } else {
+            document.getElementById('game-view').style.display = "none";
+            document.getElementById('score-view').style.display = "block";
+            document.getElementById('final-score').innerText = `${Math.round((userCorrectCount / activeQuizList.length) * 100)} 分`;
+            document.getElementById('score-summary').innerText = `你答對了 ${userCorrectCount} 題 / 共 ${activeQuizList.length} 題！`;
+        }
+    }
+
+    function backToEdit() {
+        window.history.pushState({}, document.title, window.location.pathname);
+        document.getElementById('edit-view').style.display = "block";
+        document.getElementById('game-view').style.display = "none";
+        document.getElementById('score-view').style.display = "none";
+        renderEditor();
+    }
+</script>
+</body>
+</html>
